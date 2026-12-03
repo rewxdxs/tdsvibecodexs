@@ -10,6 +10,7 @@
   select,button{background:#1c2233;color:#fff;border:1px solid #2f3852;padding:7px 13px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13px}
   select:hover,button:hover{background:#252d42}
   .p{background:linear-gradient(135deg,#4f46e5,#7c3aed);border:none}.g{background:linear-gradient(135deg,#059669,#10b981);border:none}.y{background:linear-gradient(135deg,#d97706,#f59e0b);border:none;color:#000}
+  .r{background:linear-gradient(135deg,#dc2626,#ef4444);border:none}
   canvas{width:100%;height:auto;border-radius:14px;display:block;cursor:pointer;border:1px solid #1e2436}
   .m{display:none;position:fixed;inset:0;background:rgba(5,7,12,.88);align-items:center;justify-content:center;z-index:9;padding:20px}.m.on{display:flex}
   .bx{background:#121622;border:1px solid #2a334d;border-radius:18px;padding:26px;max-width:560px;width:100%;box-shadow:0 25px 80px #000}
@@ -17,11 +18,11 @@
   .tc{background:#0b0e17;border:1px solid #22293d;border-radius:14px;padding:16px;margin-bottom:18px}
   .tw{background:#161b29;padding:13px 16px;border-radius:10px;margin-bottom:10px;font-size:17px;font-weight:700;display:flex;justify-content:space-between;align-items:center;border-left:4px solid #6366f1}
   .tw:last-child{margin-bottom:0}.tg{font-size:12px;font-weight:800;padding:4px 9px;border-radius:6px;background:rgba(255,255,255,.08);color:#cbd5e1}
-  .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;max-height:60vh;overflow-y:auto;margin-bottom:18px;padding-right:4px}
-  .dp{background:#0b0e17;border:1px solid #22293d;border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .ds{width:115px;height:115px;border-radius:12px;background:#161b29;border:2px solid #2e3752;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
-  .ds img{width:100%;height:100%;object-fit:cover;transition:.1s}.ds span{color:#64748b;font-size:30px;font-weight:300}
-  .vs{font-weight:900;color:#818cf8;font-size:18px;text-shadow:0 0 12px rgba(129,140,248,.6)}
+  .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;max-height:60vh;overflow-y:auto;margin-bottom:18px;padding-right:4px}
+  .dp{background:#0b0e17;border:1px solid #22293d;border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ds{width:104px;height:104px;border-radius:12px;background:#161b29;border:2px solid #2e3752;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+  .ds img{width:100%;height:100%;object-fit:cover;transition:.1s}.ds span{color:#64748b;font-size:28px;font-weight:300}
+  .vs{font-weight:900;color:#818cf8;font-size:17px;text-shadow:0 0 12px rgba(129,140,248,.6)}
 </style>
 </head>
 <body>
@@ -29,8 +30,9 @@
     <select id="szSel" onchange="init(1)"><option value="4" selected>4 команды</option><option value="8">8 команд (4+4)</option><option value="16">16 команд (8+8)</option></select>
     <button class="p" onclick="mf.click()">Загрузить фото</button>
     <button class="y" onclick="roll();pm.classList.add('on')">Пики TDS</button>
-    <button class="p" onclick="renderD();dm.classList.add('on')">Жеребьевка</button>
+    <button class="p" onclick="dSz.value=szSel.value;renderD();dm.classList.add('on')">Жеребьевка</button>
     <button onclick="rst()">Сброс финала</button>
+    <button class="r" onclick="init(0)">Очистить всё</button>
     <button class="g" onclick="dl()">Скачать PNG</button>
   </div>
   <canvas id="c"></canvas>
@@ -44,11 +46,12 @@
   </div>
 
   <div class="m" id="dm" onclick="if(event.target===this)dm.classList.remove('on')">
-    <div class="bx" style="max-width:740px">
+    <div class="bx" style="max-width:780px">
       <div class="hd">
         <span>Жеребьевка команд</span>
-        <div style="display:flex;gap:8px">
-          <button class="p" onclick="df.click()">+ Загрузить скрины</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select id="dSz" onchange="renderD()"><option value="4">4 команды</option><option value="8">8 команд</option><option value="16">16 команд</option></select>
+          <button class="p" onclick="df.click()">+ Загрузить</button>
           <button onclick="dImgs=[];renderD()">Очистить</button>
           <button style="padding:7px 12px" onclick="dm.classList.remove('on')">✕</button>
         </div>
@@ -79,9 +82,9 @@
     for(let i=0;i<5;i++)pick.push(pool.splice(Math.random()*pool.length|0,1)[0]);
     t1.innerHTML=pick.map(x=>`<div class="tw"><span>${x.n}</span><span class="tg">${x.r}</span></div>`).join('');
   }
-  df.onchange=e=>{[...e.target.files].forEach(f=>{const m=new Image();m.onload=()=>{dImgs.push(m);renderD();};m.src=URL.createObjectURL(f);});e.target.value='';};
+  df.onchange=e=>{[...e.target.files].slice(0,+dSz.value-dImgs.length).forEach(f=>{const m=new Image();m.onload=()=>{dImgs.push(m);renderD();};m.src=URL.createObjectURL(f);});e.target.value='';};
   function renderD(blur){
-    const cnt=Math.max(4,Math.ceil(dImgs.length/2)*2);let h='';
+    const cnt=+dSz.value;let h='';
     for(let i=0;i<cnt;i+=2){
       const s1=dImgs[i]?`<img src="${dImgs[i].src}" style="${blur?'filter:blur(3px)':''}">`:'<span>+</span>';
       const s2=dImgs[i+1]?`<img src="${dImgs[i+1].src}" style="${blur?'filter:blur(3px)':''}">`:'<span>+</span>';
@@ -90,16 +93,14 @@
     dGrid.innerHTML=h;
   }
   function spinD(){
-    if(dImgs.length<2)return;let t=0;
+    const cnt=+dSz.value,arr=dImgs.slice(0,cnt);if(arr.length<2)return;let t=0;
     const iv=setInterval(()=>{
-      for(let i=dImgs.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[dImgs[i],dImgs[j]]=[dImgs[j],dImgs[i]];}
-      renderD(1);if(++t>=12){clearInterval(iv);renderD(0);}
+      for(let i=arr.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[arr[i],arr[j]]=[arr[j],arr[i]];}
+      dImgs=arr;renderD(1);if(++t>=12){clearInterval(iv);renderD(0);}
     },80);
   }
   function toBracket(){
-    if(!dImgs.length)return;
-    szSel.value=dImgs.length>8?'16':(dImgs.length>4?'8':'4');
-    n=+szSel.value;imgs=Array(2*n-1).fill(null);
+    szSel.value=dSz.value;n=+szSel.value;imgs=Array(2*n-1).fill(null);
     dImgs.slice(0,n).forEach((m,i)=>imgs[i]=m);
     build();draw();dm.classList.remove('on');
   }
