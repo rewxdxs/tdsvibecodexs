@@ -2,27 +2,29 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TDS Hub</title>
 <link rel="icon" type="image/png" href="icon.png">
 <style>
   *{box-sizing:border-box}body{margin:0;background:#090b10;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px 20px}
-  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:#121621;padding:10px 14px;border-radius:12px;border:1px solid #232a3d;margin-bottom:12px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:#121621;padding:10px 14px;border-radius:12px;border:1px solid #232a3d;margin-bottom:12px;width:100%}
   select,button{background:#1c2233;color:#fff;border:1px solid #2f3852;padding:7px 13px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13px}
   select:hover,button:hover{background:#252d42}
   .p{background:linear-gradient(135deg,#4f46e5,#7c3aed);border:none}.g{background:linear-gradient(135deg,#059669,#10b981);border:none}.y{background:linear-gradient(135deg,#d97706,#f59e0b);border:none;color:#000}
   .r{background:linear-gradient(135deg,#dc2626,#ef4444);border:none}
   canvas{width:100%;height:auto;border-radius:14px;display:block;cursor:pointer;border:1px solid #1e2436}
-  .m{display:none;position:fixed;inset:0;background:rgba(5,7,12,.88);align-items:center;justify-content:center;z-index:9;padding:20px}.m.on{display:flex}
-  .bx{background:#121622;border:1px solid #2a334d;border-radius:18px;padding:26px;max-width:560px;width:100%;box-shadow:0 25px 80px #000}
-  .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:20px;font-weight:800;gap:10px;flex-wrap:wrap}
-  .tc{background:#0b0e17;border:1px solid #22293d;border-radius:14px;padding:16px;margin-bottom:18px}
-  .tw{background:#161b29;padding:13px 16px;border-radius:10px;margin-bottom:10px;font-size:17px;font-weight:700;display:flex;justify-content:space-between;align-items:center;border-left:4px solid #6366f1}
-  .tw:last-child{margin-bottom:0}.tg{font-size:12px;font-weight:800;padding:4px 9px;border-radius:6px;background:rgba(255,255,255,.08);color:#cbd5e1}
-  .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;max-height:60vh;overflow-y:auto;margin-bottom:18px;padding-right:4px}
+  .m{display:none;position:fixed;inset:0;background:rgba(5,7,12,.88);align-items:center;justify-content:center;z-index:9;padding:14px}.m.on{display:flex}
+  .bx{background:#121622;border:1px solid #2a334d;border-radius:18px;padding:24px;max-width:560px;width:100%;box-shadow:0 25px 80px #000}
+  .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:19px;font-weight:800;gap:10px;flex-wrap:wrap}
+  .tc{background:#0b0e17;border:1px solid #22293d;border-radius:14px;padding:14px;margin-bottom:16px}
+  .tw{background:#161b29;padding:12px 14px;border-radius:10px;margin-bottom:9px;font-size:16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;border-left:4px solid #6366f1}
+  .tw:last-child{margin-bottom:0}.tg{font-size:11px;font-weight:800;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.08);color:#cbd5e1}
+  .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;max-height:58vh;overflow-y:auto;margin-bottom:16px;padding-right:4px}
   .dp{background:#0b0e17;border:1px solid #22293d;border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .ds{width:104px;height:104px;border-radius:12px;background:#161b29;border:2px solid #2e3752;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+  .ds{width:96px;height:96px;border-radius:12px;background:#161b29;border:2px solid #2e3752;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
   .ds img{width:100%;height:100%;object-fit:cover;transition:.1s}.ds span{color:#64748b;font-size:28px;font-weight:300}
   .vs{font-weight:900;color:#818cf8;font-size:17px;text-shadow:0 0 12px rgba(129,140,248,.6)}
+  @media(max-width:768px){body{padding:8px}select,button{padding:10px 12px;font-size:14px;flex:1 1 auto;text-align:center}.bx{padding:16px}}
 </style>
 </head>
 <body>
@@ -30,7 +32,7 @@
     <select id="szSel" onchange="init(1)"><option value="4" selected>4 команды</option><option value="8">8 команд (4+4)</option><option value="16">16 команд (8+8)</option></select>
     <button class="p" onclick="mf.click()">Загрузить фото</button>
     <button class="y" onclick="roll();pm.classList.add('on')">Пики TDS</button>
-    <button class="p" onclick="dSz.value=szSel.value;renderD();dm.classList.add('on')">Vs рандом</button>
+    <button class="p" onclick="dSz.value=szSel.value;renderD();dm.classList.add('on')">VS Рандом</button>
     <button onclick="rst()">Сброс финала</button>
     <button class="r" onclick="init(0)">Очистить всё</button>
     <button class="g" onclick="dl()">Скачать PNG</button>
@@ -39,7 +41,7 @@
 
   <div class="m" id="pm" onclick="if(event.target===this)pm.classList.remove('on')">
     <div class="bx">
-      <div class="hd"><span>Рандомный пик (5 башен)</span><button style="padding:8px 14px;font-size:16px" onclick="pm.classList.remove('on')">✕</button></div>
+      <div class="hd"><span>Рандомный пик (5 башен)</span><button style="padding:8px 14px;font-size:16px;flex:0" onclick="pm.classList.remove('on')">✕</button></div>
       <div class="tc"><div id="t1"></div></div>
       <button class="p" style="width:100%;padding:14px;font-size:16px;border-radius:12px" onclick="roll()">Сгенерировать новый пик</button>
     </div>
@@ -48,12 +50,12 @@
   <div class="m" id="dm" onclick="if(event.target===this)dm.classList.remove('on')">
     <div class="bx" style="max-width:780px">
       <div class="hd">
-        <span>Жеребьевка команд</span>
+        <span>VS Рандом</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <select id="dSz" onchange="renderD()"><option value="4">4 команды</option><option value="8">8 команд</option><option value="16">16 команд</option></select>
           <button class="p" onclick="df.click()">+ Загрузить</button>
           <button onclick="dImgs=[];renderD()">Очистить</button>
-          <button style="padding:7px 12px" onclick="dm.classList.remove('on')">✕</button>
+          <button style="padding:7px 12px;flex:0" onclick="dm.classList.remove('on')">✕</button>
         </div>
       </div>
       <div class="dg" id="dGrid"></div>
