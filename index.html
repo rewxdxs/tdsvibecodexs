@@ -12,7 +12,8 @@
   select:hover,button:hover{background:#252d42}
   .p{background:linear-gradient(135deg,#4f46e5,#7c3aed);border:none}.g{background:linear-gradient(135deg,#059669,#10b981);border:none}.y{background:linear-gradient(135deg,#d97706,#f59e0b);border:none;color:#000}
   .r{background:linear-gradient(135deg,#dc2626,#ef4444);border:none}
-  canvas{width:100%;height:auto;border-radius:14px;display:block;cursor:pointer;border:1px solid #1e2436}
+  .cw{width:100%;overflow-x:auto;border-radius:14px;border:1px solid #1e2436}
+  canvas{width:100%;height:auto;display:block;cursor:pointer}
   .m{display:none;position:fixed;inset:0;background:rgba(5,7,12,.88);align-items:center;justify-content:center;z-index:9;padding:14px}.m.on{display:flex}
   .bx{background:#121622;border:1px solid #2a334d;border-radius:18px;padding:24px;max-width:560px;width:100%;box-shadow:0 25px 80px #000}
   .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:19px;font-weight:800;gap:10px;flex-wrap:wrap}
@@ -24,7 +25,7 @@
   .ds{width:96px;height:96px;border-radius:12px;background:#161b29;border:2px solid #2e3752;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
   .ds img{width:100%;height:100%;object-fit:cover;transition:.1s}.ds span{color:#64748b;font-size:28px;font-weight:300}
   .vs{font-weight:900;color:#818cf8;font-size:17px;text-shadow:0 0 12px rgba(129,140,248,.6)}
-  @media(max-width:768px){body{padding:8px}select,button{padding:10px 12px;font-size:14px;flex:1 1 auto;text-align:center}.bx{padding:16px}}
+  @media(max-width:768px){body{padding:8px}select,button{padding:10px 12px;font-size:14px;flex:1 1 auto;text-align:center}.bx{padding:16px}canvas{width:920px;max-width:none}}
 </style>
 </head>
 <body>
@@ -37,7 +38,7 @@
     <button class="r" onclick="init(0)">Очистить всё</button>
     <button class="g" onclick="dl()">Скачать PNG</button>
   </div>
-  <canvas id="c"></canvas>
+  <div class="cw"><canvas id="c"></canvas></div>
 
   <div class="m" id="pm" onclick="if(event.target===this)pm.classList.remove('on')">
     <div class="bx">
