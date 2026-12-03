@@ -35,7 +35,6 @@
 <body>
   <div class="bar">
     <select id="szSel" onchange="init(1)"><option value="4" selected>4 команды</option><option value="8">8 команд (4+4)</option><option value="16">16 команд (8+8)</option></select>
-    <button class="p" onclick="mf.click()">Загрузить фото</button>
     <button class="y" onclick="roll();pm.classList.add('on')">Пики TDS</button>
     <button class="p" onclick="dSz.value=szSel.value;renderD();dm.classList.add('on')">VS Рандом</button>
     <button onclick="rst()">Сброс финала</button>
@@ -51,7 +50,7 @@
       <div class="hg">
         <div class="hc">
           <div class="ht">На ПК (Мышка)</div>
-          <p>• <b>Загрузить фото:</b> нажми на пустой слот <b>+</b> или кнопку сверху.</p>
+          <p>• <b>Загрузить фото:</b> нажми на пустой слот <b>+</b> или через <b>VS Рандом</b>.</p>
           <p>• <b>Продвинуть в финал:</b> клик <b>ЛКМ</b> по картинке победителя.</p>
           <p>• <b>Заменить фото в слоте:</b> клик <b>ПКМ</b> (правой кнопкой) по карточке.</p>
           <p>• <b>Сбросить раунд:</b> жми <b>Сброс финала</b> или кликни другого соперника.</p>
@@ -59,9 +58,9 @@
         <div class="hc">
           <div class="ht">На телефоне</div>
           <p>• <b>Двигать таблицу:</b> свайпай саму сетку пальцем влево и вправо.</p>
+          <p>• <b>Загрузить фото:</b> тапни по пустому слоту <b>+</b> или через <b>VS Рандом</b>.</p>
           <p>• <b>Продвинуть победителя:</b> просто нажми пальцем на картинку команды.</p>
           <p>• <b>Заменить фото в слоте:</b> зажми палец на картинке на 1 секунду.</p>
-          <p>• <b>Сохранить итог:</b> жми <b>Скачать PNG</b> — файл улетит в Загрузки/Галерею.</p>
         </div>
       </div>
     </div>
@@ -94,7 +93,7 @@
     </div>
   </div>
 
-  <input type="file" id="sf" accept="image/*" hidden><input type="file" id="mf" accept="image/*" multiple hidden><input type="file" id="df" accept="image/*" multiple hidden>
+  <input type="file" id="sf" accept="image/*" hidden><input type="file" id="df" accept="image/*" multiple hidden>
 <script>
   const ctx=c.getContext('2d'),col='#818cf8';
   const db={
@@ -204,7 +203,6 @@
   };
   c.oncontextmenu=e=>{e.preventDefault();const i=hit(e);if(i>=0&&nodes[i].r0){cur=i;sf.click();}};
   sf.onchange=e=>{if(e.target.files[0]){const m=new Image();m.onload=()=>{imgs[cur]=m;draw();};m.src=URL.createObjectURL(e.target.files[0]);}e.target.value='';};
-  mf.onchange=e=>{[...e.target.files].slice(0,n).forEach((f,i)=>{const m=new Image();m.onload=()=>{imgs[i]=m;draw();};m.src=URL.createObjectURL(f);});e.target.value='';};
   function rst(){for(let i=n;i<imgs.length;i++)imgs[i]=null;draw();}
   function dl(){const a=document.createElement('a');a.download=`bracket-${n}.png`;a.href=c.toDataURL();a.click();}
   init(0);
