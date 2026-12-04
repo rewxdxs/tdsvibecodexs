@@ -53,7 +53,7 @@
           <p>• <b>Загрузить фото:</b> нажми на пустой слот <b>+</b> или через <b>VS Рандом</b>.</p>
           <p>• <b>Продвинуть в финал:</b> клик <b>ЛКМ</b> по картинке победителя.</p>
           <p>• <b>Заменить фото в слоте:</b> клик <b>ПКМ</b> (правой кнопкой) по карточке.</p>
-          <p>• <b>Сбросить раунд:</b> жми <b>Сброс финала</b> или кликни другого соперника.</p>
+          <p>• <b>Автосохранение:</b> прогресс сам сохраняется в браузере.</p>
         </div>
         <div class="hc">
           <div class="ht">На телефоне</div>
@@ -95,7 +95,7 @@
 
   <input type="file" id="sf" accept="image/*" hidden><input type="file" id="df" accept="image/*" multiple hidden>
 <script>
-  const ctx=c.getContext('2d'),col='#818cf8';
+  const ctx=c.getContext('2d'),col='#818cf8',SK='tds_hub_v1';
   const db={
     ECO:['Farm','Cowboy','Golden Cowboy'],
     SUP:['Commander','DJ Booth','Medic','Mercenary Base','Time Dilator','Hacker','Spotlight Tech','Firework Technician','Electroshocker','Freezer','Cryomancer','Sledger','Elementalist','Snowballer','Jester','Toxic Gunner','Tesla','Saboteur'],
@@ -105,6 +105,32 @@
   };
   const all=Object.entries(db).flatMap(([r,list])=>list.map(n=>({n,r})));
   let n=4,imgs=[],nodes=[],pairs=[],cur=0,dImgs=[];
+
+  function packImg(im){
+    const cv=document.createElement('canvas');cv.width=240;cv.height=240;
+    cv.getContext('2d').drawImage(im,0,0,240,240);return cv.toDataURL('image/jpeg',0.82);
+  }
+  function saveState(){
+    try{
+      const base=imgs.slice(0,n).map(m=>m?packImg(m):null);
+      const win=imgs.slice(n).map(m=>m?imgs.slice(0,n).indexOf(m):-1);
+      localStorage.setItem(SK,JSON.stringify({n,base,win}));
+    }catch(e){}
+  }
+  function loadState(){
+    try{
+      const raw=localStorage.getItem(SK);if(!raw)return 0;
+      const st=JSON.parse(raw);if(!st||!st.n)return 0;
+      szSel.value=st.n;n=+st.n;imgs=Array(2*n-1).fill(null);build();draw();
+      (st.base||[]).forEach((src,i)=>{
+        if(!src)return;
+        const m=new Image();
+        m.onload=()=>{imgs[i]=m;(st.win||[]).forEach((w,wi)=>{if(w===i)imgs[n+wi]=m;});draw();};
+        m.src=src;
+      });
+      return 1;
+    }catch(e){return 0;}
+  }
 
   function roll(){
     let pool=[...all],pick=[];
@@ -131,11 +157,12 @@
   function toBracket(){
     szSel.value=dSz.value;n=+szSel.value;imgs=Array(2*n-1).fill(null);
     dImgs.slice(0,n).forEach((m,i)=>imgs[i]=m);
-    build();draw();dm.classList.remove('on');
+    build();draw();saveState();dm.classList.remove('on');
   }
   function init(k){
     n=+szSel.value;const o=k?imgs.slice(0,n):[];imgs=Array(2*n-1).fill(null);
     o.forEach((m,i)=>{if(i<n)imgs[i]=m;});build();draw();
+    if(k)saveState();else localStorage.removeItem(SK);
   }
   function build(){
     nodes=[];pairs=[];const rt=1.95;
@@ -199,13 +226,13 @@
   c.onclick=e=>{
     const i=hit(e);if(i<0)return;if(nodes[i].r0&&!imgs[i]){cur=i;sf.click();return;}if(!imgs[i])return;
     const nx=nodes.findIndex(d=>d.p1===i||d.p2===i);
-    if(nx!==-1){const ow=imgs[nx];imgs[nx]=imgs[i];if(ow&&ow!==imgs[i])for(let k=nx+1;k<imgs.length;k++)if(imgs[k]===ow)imgs[k]=null;draw();}
+    if(nx!==-1){const ow=imgs[nx];imgs[nx]=imgs[i];if(ow&&ow!==imgs[i])for(let k=nx+1;k<imgs.length;k++)if(imgs[k]===ow)imgs[k]=null;draw();saveState();}
   };
   c.oncontextmenu=e=>{e.preventDefault();const i=hit(e);if(i>=0&&nodes[i].r0){cur=i;sf.click();}};
-  sf.onchange=e=>{if(e.target.files[0]){const m=new Image();m.onload=()=>{imgs[cur]=m;draw();};m.src=URL.createObjectURL(e.target.files[0]);}e.target.value='';};
-  function rst(){for(let i=n;i<imgs.length;i++)imgs[i]=null;draw();}
+  sf.onchange=e=>{if(e.target.files[0]){const m=new Image();m.onload=()=>{const old=imgs[cur];imgs[cur]=m;if(old)for(let k=n;k<imgs.length;k++)if(imgs[k]===old)imgs[k]=m;draw();saveState();};m.src=URL.createObjectURL(e.target.files[0]);}e.target.value='';};
+  function rst(){for(let i=n;i<imgs.length;i++)imgs[i]=null;draw();saveState();}
   function dl(){const a=document.createElement('a');a.download=`bracket-${n}.png`;a.href=c.toDataURL();a.click();}
-  init(0);
+  if(!loadState())init(0);
 </script>
 </body>
 </html>
