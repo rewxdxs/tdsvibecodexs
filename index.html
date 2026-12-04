@@ -53,7 +53,7 @@
           <p>• <b>Загрузить фото:</b> нажми на пустой слот <b>+</b> или через <b>VS Рандом</b>.</p>
           <p>• <b>Продвинуть в финал:</b> клик <b>ЛКМ</b> по картинке победителя.</p>
           <p>• <b>Заменить фото в слоте:</b> клик <b>ПКМ</b> (правой кнопкой) по карточке.</p>
-          <p>• <b>Автосохранение:</b> прогресс сам сохраняется в браузере.</p>
+          <p>• <b>Автосохранение:</b> прогресс сам сохраняется в память браузера.</p>
         </div>
         <div class="hc">
           <div class="ht">На телефоне</div>
@@ -95,7 +95,7 @@
 
   <input type="file" id="sf" accept="image/*" hidden><input type="file" id="df" accept="image/*" multiple hidden>
 <script>
-  const ctx=c.getContext('2d'),col='#818cf8',SK='tds_hub_v1';
+  const ctx=c.getContext('2d'),col='#818cf8',DB_N='TdsHubDB',ST_N='state';
   const db={
     ECO:['Farm','Cowboy','Golden Cowboy'],
     SUP:['Commander','DJ Booth','Medic','Mercenary Base','Time Dilator','Hacker','Spotlight Tech','Firework Technician','Electroshocker','Freezer','Cryomancer','Sledger','Elementalist','Snowballer','Jester','Toxic Gunner','Tesla','Saboteur'],
@@ -106,21 +106,35 @@
   const all=Object.entries(db).flatMap(([r,list])=>list.map(n=>({n,r})));
   let n=4,imgs=[],nodes=[],pairs=[],cur=0,dImgs=[];
 
-  function packImg(im){
-    const cv=document.createElement('canvas');cv.width=240;cv.height=240;
-    cv.getContext('2d').drawImage(im,0,0,240,240);return cv.toDataURL('image/jpeg',0.82);
+  function openDB(){
+    return new Promise((res,rej)=>{
+      const r=indexedDB.open(DB_N,1);
+      r.onupgradeneeded=e=>e.target.result.createObjectStore(ST_N);
+      r.onsuccess=e=>res(e.target.result);
+      r.onerror=e=>rej(e);
+    });
   }
-  function saveState(){
+  function packImg(im){
+    const cv=document.createElement('canvas');cv.width=320;cv.height=320;
+    cv.getContext('2d').drawImage(im,0,0,320,320);return cv.toDataURL('image/webp',0.88);
+  }
+  async function saveState(){
     try{
+      const idb=await openDB();
       const base=imgs.slice(0,n).map(m=>m?packImg(m):null);
       const win=imgs.slice(n).map(m=>m?imgs.slice(0,n).indexOf(m):-1);
-      localStorage.setItem(SK,JSON.stringify({n,base,win}));
+      const tx=idb.transaction(ST_N,'readwrite');
+      tx.objectStore(ST_N).put({n,base,win},'cur');
     }catch(e){}
   }
-  function loadState(){
+  async function loadState(){
     try{
-      const raw=localStorage.getItem(SK);if(!raw)return 0;
-      const st=JSON.parse(raw);if(!st||!st.n)return 0;
+      const idb=await openDB();
+      const st=await new Promise(res=>{
+        const r=idb.transaction(ST_N,'readonly').objectStore(ST_N).get('cur');
+        r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);
+      });
+      if(!st||!st.n)return 0;
       szSel.value=st.n;n=+st.n;imgs=Array(2*n-1).fill(null);build();draw();
       (st.base||[]).forEach((src,i)=>{
         if(!src)return;
@@ -131,6 +145,7 @@
       return 1;
     }catch(e){return 0;}
   }
+  async function clearDB(){try{const idb=await openDB();idb.transaction(ST_N,'readwrite').objectStore(ST_N).delete('cur');}catch(e){}}
 
   function roll(){
     let pool=[...all],pick=[];
@@ -162,7 +177,7 @@
   function init(k){
     n=+szSel.value;const o=k?imgs.slice(0,n):[];imgs=Array(2*n-1).fill(null);
     o.forEach((m,i)=>{if(i<n)imgs[i]=m;});build();draw();
-    if(k)saveState();else localStorage.removeItem(SK);
+    if(k)saveState();else clearDB();
   }
   function build(){
     nodes=[];pairs=[];const rt=1.95;
@@ -232,7 +247,7 @@
   sf.onchange=e=>{if(e.target.files[0]){const m=new Image();m.onload=()=>{const old=imgs[cur];imgs[cur]=m;if(old)for(let k=n;k<imgs.length;k++)if(imgs[k]===old)imgs[k]=m;draw();saveState();};m.src=URL.createObjectURL(e.target.files[0]);}e.target.value='';};
   function rst(){for(let i=n;i<imgs.length;i++)imgs[i]=null;draw();saveState();}
   function dl(){const a=document.createElement('a');a.download=`bracket-${n}.png`;a.href=c.toDataURL();a.click();}
-  if(!loadState())init(0);
+  (async()=>{if(!(await loadState()))init(0);})();
 </script>
 </body>
 </html>
