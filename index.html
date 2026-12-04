@@ -7,11 +7,12 @@
 <link rel="icon" type="image/png" href="icon.png">
 <style>
   *{box-sizing:border-box}body{margin:0;background:#090b10;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px 20px}
-  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:#121621;padding:10px 14px;border-radius:12px;border:1px solid #232a3d;margin-bottom:12px;width:100%}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;background:#121621;padding:10px 14px;border-radius:12px;border:1px solid #232a3d;margin-bottom:12px;width:100%}
   select,button{background:#1c2233;color:#fff;border:1px solid #2f3852;padding:7px 13px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13px}
   select:hover,button:hover{background:#252d42}
   .p{background:linear-gradient(135deg,#4f46e5,#7c3aed);border:none}.g{background:linear-gradient(135deg,#059669,#10b981);border:none}.y{background:linear-gradient(135deg,#d97706,#f59e0b);border:none;color:#000}
   .r{background:linear-gradient(135deg,#dc2626,#ef4444);border:none}
+  .st{font-size:12px;font-weight:700;color:#34d399;opacity:0;transition:.25s;padding:0 4px}.st.show{opacity:1}
   .cw{width:100%;overflow-x:auto;border-radius:14px;border:1px solid #1e2436}
   canvas{width:100%;height:auto;display:block;cursor:pointer}
   .m{display:none;position:fixed;inset:0;background:rgba(5,7,12,.88);align-items:center;justify-content:center;z-index:9;padding:14px}.m.on{display:flex}
@@ -41,9 +42,9 @@
     <button class="r" onclick="init(0)">Очистить всё</button>
     <button class="g" onclick="dl()">Скачать PNG</button>
     <button style="flex:0" onclick="hm.classList.add('on')">?</button>
+    <span class="st" id="svMsg">✓ Сохранено</span>
   </div>
   <div class="cw"><canvas id="c"></canvas></div>
-
   <div class="m" id="hm" onclick="if(event.target===this)hm.classList.remove('on')">
     <div class="bx" style="max-width:640px">
       <div class="hd"><span>Управление и подсказки</span><button style="padding:8px 14px;font-size:16px;flex:0" onclick="hm.classList.remove('on')">✕</button></div>
@@ -65,7 +66,6 @@
       </div>
     </div>
   </div>
-
   <div class="m" id="pm" onclick="if(event.target===this)pm.classList.remove('on')">
     <div class="bx">
       <div class="hd"><span>Рандомный пик (5 башен)</span><button style="padding:8px 14px;font-size:16px;flex:0" onclick="pm.classList.remove('on')">✕</button></div>
@@ -73,7 +73,6 @@
       <button class="p" style="width:100%;padding:14px;font-size:16px;border-radius:12px" onclick="roll()">Сгенерировать новый пик</button>
     </div>
   </div>
-
   <div class="m" id="dm" onclick="if(event.target===this)dm.classList.remove('on')">
     <div class="bx" style="max-width:780px">
       <div class="hd">
@@ -92,10 +91,9 @@
       </div>
     </div>
   </div>
-
   <input type="file" id="sf" accept="image/*" hidden><input type="file" id="df" accept="image/*" multiple hidden>
 <script>
-  const ctx=c.getContext('2d'),col='#818cf8',DB_N='TdsHubDB',ST_N='state';
+  const ctx=c.getContext('2d'),col='#818cf8';
   const db={
     ECO:['Farm','Cowboy','Golden Cowboy'],
     SUP:['Commander','DJ Booth','Medic','Mercenary Base','Time Dilator','Hacker','Spotlight Tech','Firework Technician','Electroshocker','Freezer','Cryomancer','Sledger','Elementalist','Snowballer','Jester','Toxic Gunner','Tesla','Saboteur'],
@@ -104,150 +102,59 @@
     'MAIN DPS':['Rocketeer','Minigunner','Golden Minigunner','Ranger','Pursuit','Gatling Gun','Turret','Mortar','Accelerator','Engineer','Juggernaut','Mecha Base','Warlock','Star Cannon']
   };
   const all=Object.entries(db).flatMap(([r,list])=>list.map(n=>({n,r})));
-  let n=4,imgs=[],nodes=[],pairs=[],cur=0,dImgs=[];
-
-  function openDB(){
-    return new Promise((res,rej)=>{
-      const r=indexedDB.open(DB_N,1);
-      r.onupgradeneeded=e=>e.target.result.createObjectStore(ST_N);
-      r.onsuccess=e=>res(e.target.result);
-      r.onerror=e=>rej(e);
-    });
+  let n=4,imgs=[],nodes=[],pairs=[],cur=0,dImgs=[],svT=null;
+  function pingSave(){svMsg.classList.add('show');clearTimeout(svT);svT=setTimeout(()=>svMsg.classList.remove('show'),1400);}
+  function packImg(im){const cv=document.createElement('canvas');cv.width=260;cv.height=260;cv.getContext('2d').drawImage(im,0,0,260,260);return cv.toDataURL('image/jpeg',0.85);}
+  function saveState(){
+    const base=imgs.slice(0,n).map(m=>m?packImg(m):null),win=imgs.slice(n).map(m=>m?imgs.slice(0,n).indexOf(m):-1),data={n,base,win};
+    const req=indexedDB.open('TdsHubDB2',1);req.onupgradeneeded=e=>e.target.result.createObjectStore('st');
+    req.onsuccess=e=>{const idb=e.target.result,tx=idb.transaction('st','readwrite');tx.objectStore('st').put(data,'cur');tx.oncomplete=()=>{idb.close();pingSave();};};
   }
-  function packImg(im){
-    const cv=document.createElement('canvas');cv.width=320;cv.height=320;
-    cv.getContext('2d').drawImage(im,0,0,320,320);return cv.toDataURL('image/webp',0.88);
+  function loadState(cb){
+    const req=indexedDB.open('TdsHubDB2',1);req.onupgradeneeded=e=>e.target.result.createObjectStore('st');req.onerror=()=>cb(0);
+    req.onsuccess=e=>{
+      const idb=e.target.result,tx=idb.transaction('st','readonly'),g=tx.objectStore('st').get('cur');
+      g.onerror=()=>{idb.close();cb(0);};
+      g.onsuccess=()=>{
+        const st=g.result;idb.close();if(!st||!st.n){cb(0);return;}
+        szSel.value=st.n;n=+st.n;imgs=Array(2*n-1).fill(null);build();draw();
+        (st.base||[]).forEach((src,i)=>{if(!src)return;const m=new Image();m.onload=()=>{imgs[i]=m;(st.win||[]).forEach((w,wi)=>{if(w===i)imgs[n+wi]=m;});draw();};m.src=src;});cb(1);
+      };
+    };
   }
-  async function saveState(){
-    try{
-      const idb=await openDB();
-      const base=imgs.slice(0,n).map(m=>m?packImg(m):null);
-      const win=imgs.slice(n).map(m=>m?imgs.slice(0,n).indexOf(m):-1);
-      const tx=idb.transaction(ST_N,'readwrite');
-      tx.objectStore(ST_N).put({n,base,win},'cur');
-    }catch(e){}
-  }
-  async function loadState(){
-    try{
-      const idb=await openDB();
-      const st=await new Promise(res=>{
-        const r=idb.transaction(ST_N,'readonly').objectStore(ST_N).get('cur');
-        r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);
-      });
-      if(!st||!st.n)return 0;
-      szSel.value=st.n;n=+st.n;imgs=Array(2*n-1).fill(null);build();draw();
-      (st.base||[]).forEach((src,i)=>{
-        if(!src)return;
-        const m=new Image();
-        m.onload=()=>{imgs[i]=m;(st.win||[]).forEach((w,wi)=>{if(w===i)imgs[n+wi]=m;});draw();};
-        m.src=src;
-      });
-      return 1;
-    }catch(e){return 0;}
-  }
-  async function clearDB(){try{const idb=await openDB();idb.transaction(ST_N,'readwrite').objectStore(ST_N).delete('cur');}catch(e){}}
-
-  function roll(){
-    let pool=[...all],pick=[];
-    for(let i=0;i<5;i++)pick.push(pool.splice(Math.random()*pool.length|0,1)[0]);
-    t1.innerHTML=pick.map(x=>`<div class="tw"><span>${x.n}</span><span class="tg">${x.r}</span></div>`).join('');
-  }
+  function clearDB(){const req=indexedDB.open('TdsHubDB2',1);req.onsuccess=e=>{const idb=e.target.result,tx=idb.transaction('st','readwrite');tx.objectStore('st').delete('cur');tx.oncomplete=()=>idb.close();};}
+  function roll(){let pool=[...all],pick=[];for(let i=0;i<5;i++)pick.push(pool.splice(Math.random()*pool.length|0,1)[0]);t1.innerHTML=pick.map(x=>`<div class="tw"><span>${x.n}</span><span class="tg">${x.r}</span></div>`).join('');}
   df.onchange=e=>{[...e.target.files].slice(0,+dSz.value-dImgs.length).forEach(f=>{const m=new Image();m.onload=()=>{dImgs.push(m);renderD();};m.src=URL.createObjectURL(f);});e.target.value='';};
-  function renderD(blur){
-    const cnt=+dSz.value;let h='';
-    for(let i=0;i<cnt;i+=2){
-      const s1=dImgs[i]?`<img src="${dImgs[i].src}" style="${blur?'filter:blur(3px)':''}">`:'<span>+</span>';
-      const s2=dImgs[i+1]?`<img src="${dImgs[i+1].src}" style="${blur?'filter:blur(3px)':''}">`:'<span>+</span>';
-      h+=`<div class="dp"><div class="ds" onclick="df.click()">${s1}</div><div class="vs">VS</div><div class="ds" onclick="df.click()">${s2}</div></div>`;
-    }
-    dGrid.innerHTML=h;
-  }
-  function spinD(){
-    const cnt=+dSz.value,arr=dImgs.slice(0,cnt);if(arr.length<2)return;let t=0;
-    const iv=setInterval(()=>{
-      for(let i=arr.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[arr[i],arr[j]]=[arr[j],arr[i]];}
-      dImgs=arr;renderD(1);if(++t>=12){clearInterval(iv);renderD(0);}
-    },80);
-  }
-  function toBracket(){
-    szSel.value=dSz.value;n=+szSel.value;imgs=Array(2*n-1).fill(null);
-    dImgs.slice(0,n).forEach((m,i)=>imgs[i]=m);
-    build();draw();saveState();dm.classList.remove('on');
-  }
-  function init(k){
-    n=+szSel.value;const o=k?imgs.slice(0,n):[];imgs=Array(2*n-1).fill(null);
-    o.forEach((m,i)=>{if(i<n)imgs[i]=m;});build();draw();
-    if(k)saveState();else clearDB();
-  }
+  function renderD(blur){const cnt=+dSz.value;let h='';for(let i=0;i<cnt;i+=2){const s1=dImgs[i]?`<img src="${dImgs[i].src}" style="${blur?'filter:blur(3px)':''}">`:'<span>+</span>';const s2=dImgs[i+1]?`<img src="${dImgs[i+1].src}" style="${blur?'filter:blur(3px)':''}">`:'<span>+</span>';h+=`<div class="dp"><div class="ds" onclick="df.click()">${s1}</div><div class="vs">VS</div><div class="ds" onclick="df.click()">${s2}</div></div>`;}dGrid.innerHTML=h;}
+  function spinD(){const cnt=+dSz.value,arr=dImgs.slice(0,cnt);if(arr.length<2)return;let t=0;const iv=setInterval(()=>{for(let i=arr.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[arr[i],arr[j]]=[arr[j],arr[i]];}dImgs=arr;renderD(1);if(++t>=12){clearInterval(iv);renderD(0);}},80);}
+  function toBracket(){szSel.value=dSz.value;n=+szSel.value;imgs=Array(2*n-1).fill(null);dImgs.slice(0,n).forEach((m,i)=>imgs[i]=m);build();draw();saveState();dm.classList.remove('on');}
+  function init(k){n=+szSel.value;const o=k?imgs.slice(0,n):[];imgs=Array(2*n-1).fill(null);o.forEach((m,i)=>{if(i<n)imgs[i]=m;});build();draw();if(k)saveState();else clearDB();}
   function build(){
     nodes=[];pairs=[];const rt=1.95;
-    if(n===4){
-      const sz=180,ig=22,og=66,py=45;c.height=py*2+sz*4+ig*2+og;c.width=Math.round(c.height*rt);
-      const px=Math.round(c.width*.08),gx=(c.width-px*2-sz)/2,ys=[py,py+sz+ig,py+sz*2+ig+og,py+sz*3+ig*2+og];
-      ys.forEach(y=>nodes.push({x:px,y,sz,r0:1,p1:-1,p2:-1}));
-      nodes.push({x:px+gx,y:(ys[0]+ys[1])/2,sz,r0:0,p1:0,p2:1},{x:px+gx,y:(ys[2]+ys[3])/2,sz,r0:0,p1:2,p2:3});
-      const cs=205;nodes.push({x:c.width-px-cs,y:(nodes[4].y+nodes[5].y)/2-(cs-sz)/2,sz:cs,r0:0,p1:4,p2:5});
-      pairs.push([0,1],[2,3]);return;
-    }
+    if(n===4){const sz=180,ig=22,og=66,py=45;c.height=py*2+sz*4+ig*2+og;c.width=Math.round(c.height*rt);const px=Math.round(c.width*.08),gx=(c.width-px*2-sz)/2,ys=[py,py+sz+ig,py+sz*2+ig+og,py+sz*3+ig*2+og];ys.forEach(y=>nodes.push({x:px,y,sz,r0:1,p1:-1,p2:-1}));nodes.push({x:px+gx,y:(ys[0]+ys[1])/2,sz,r0:0,p1:0,p2:1},{x:px+gx,y:(ys[2]+ys[3])/2,sz,r0:0,p1:2,p2:3});const cs=205;nodes.push({x:c.width-px-cs,y:(nodes[4].y+nodes[5].y)/2-(cs-sz)/2,sz:cs,r0:0,p1:4,p2:5});pairs.push([0,1],[2,3]);return;}
     const hn=n/2,rd=Math.log2(n),sz=n===8?136:92,ig=n===8?18:11,og=n===8?54:36,py=n===8?45:36,ys=[];
     for(let i=0;i<hn;i++)ys.push(py+i*sz+Math.ceil(i/2)*ig+Math.floor(i/2)*og);
-    c.height=ys[hn-1]+sz+py;c.width=Math.round(c.height*rt);
-    const px=Math.round(c.width*.045),gx=(c.width-px*2-sz)/(rd*2);
-    ys.forEach(y=>nodes.push({x:px,y,sz,r0:1,p1:-1,p2:-1}));
-    ys.forEach(y=>nodes.push({x:c.width-px-sz,y,sz,r0:1,p1:-1,p2:-1}));
-    for(let i=0;i<n;i+=2)pairs.push([i,i+1]);
-    let ls=0,rs=hn;
-    for(let r=1;r<rd;r++){
-      const cnt=hn>>r,nl=nodes.length;
-      for(let i=0;i<cnt;i++){const p1=ls+i*2;nodes.push({x:px+r*gx,y:(nodes[p1].y+nodes[p1+1].y)/2,sz,r0:0,p1,p2:p1+1});}
-      const nr=nodes.length;
-      for(let i=0;i<cnt;i++){const p1=rs+i*2;nodes.push({x:c.width-px-sz-r*gx,y:(nodes[p1].y+nodes[p1+1].y)/2,sz,r0:0,p1,p2:p1+1});}
-      ls=nl;rs=nr;
-    }
+    c.height=ys[hn-1]+sz+py;c.width=Math.round(c.height*rt);const px=Math.round(c.width*.045),gx=(c.width-px*2-sz)/(rd*2);
+    ys.forEach(y=>nodes.push({x:px,y,sz,r0:1,p1:-1,p2:-1}));ys.forEach(y=>nodes.push({x:c.width-px-sz,y,sz,r0:1,p1:-1,p2:-1}));for(let i=0;i<n;i+=2)pairs.push([i,i+1]);
+    let ls=0,rs=hn;for(let r=1;r<rd;r++){const cnt=hn>>r,nl=nodes.length;for(let i=0;i<cnt;i++){const p1=ls+i*2;nodes.push({x:px+r*gx,y:(nodes[p1].y+nodes[p1+1].y)/2,sz,r0:0,p1,p2:p1+1});}const nr=nodes.length;for(let i=0;i<cnt;i++){const p1=rs+i*2;nodes.push({x:c.width-px-sz-r*gx,y:(nodes[p1].y+nodes[p1+1].y)/2,sz,r0:0,p1,p2:p1+1});}ls=nl;rs=nr;}
     const cs=Math.round(sz*1.18);nodes.push({x:(c.width-cs)/2,y:nodes[ls].y-(cs-sz)/2,sz:cs,r0:0,p1:ls,p2:rs});
   }
   function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-  function ln(a,b,act,g){
-    const tr=a.x<b.x,x1=tr?a.x+a.sz:a.x,y1=a.y+a.sz/2,x2=tr?b.x:b.x+b.sz,y2=b.y+b.sz/2,mx=(x1+x2)/2;
-    ctx.save();ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(mx,y1);ctx.lineTo(mx,y2);ctx.lineTo(x2,y2);
-    ctx.lineJoin='round';ctx.lineWidth=act?(n===16?3.5:4.5):2.5;ctx.strokeStyle=act?(g?'#fbbf24':col):'rgba(255,255,255,.14)';
-    if(act){ctx.shadowColor=g?'rgba(251,191,36,.7)':col;ctx.shadowBlur=14;}ctx.stroke();ctx.restore();
-  }
+  function ln(a,b,act,g){const tr=a.x<b.x,x1=tr?a.x+a.sz:a.x,y1=a.y+a.sz/2,x2=tr?b.x:b.x+b.sz,y2=b.y+b.sz/2,mx=(x1+x2)/2;ctx.save();ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(mx,y1);ctx.lineTo(mx,y2);ctx.lineTo(x2,y2);ctx.lineJoin='round';ctx.lineWidth=act?(n===16?3.5:4.5):2.5;ctx.strokeStyle=act?(g?'#fbbf24':col):'rgba(255,255,255,.14)';if(act){ctx.shadowColor=g?'rgba(251,191,36,.7)':col;ctx.shadowBlur=14;}ctx.stroke();ctx.restore();}
   function draw(){
-    ctx.fillStyle='#090b10';ctx.fillRect(0,0,c.width,c.height);
-    const g=ctx.createRadialGradient(c.width/2,c.height/2,20,c.width/2,c.height/2,c.width*.55);
-    g.addColorStop(0,'rgba(99,102,241,.18)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);
-    ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;
-    for(let x=0;x<c.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke();}
-    for(let y=0;y<c.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke();}
-    pairs.forEach(([i,j])=>{
-      const a=nodes[i],b=nodes[j],p=n===16?7:10;rr(a.x-p,a.y-p,a.sz+p*2,(b.y+b.sz)-a.y+p*2,16);
-      ctx.fillStyle='rgba(255,255,255,.025)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1.5;ctx.stroke();
-      ctx.fillStyle='rgba(255,255,255,.35)';ctx.font=`800 ${n===16?10:12}px sans-serif`;ctx.textAlign='center';ctx.fillText('VS',a.x+a.sz/2,(a.y+a.sz+b.y)/2+4);
-    });
+    ctx.fillStyle='#090b10';ctx.fillRect(0,0,c.width,c.height);const g=ctx.createRadialGradient(c.width/2,c.height/2,20,c.width/2,c.height/2,c.width*.55);g.addColorStop(0,'rgba(99,102,241,.18)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);
+    ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;for(let x=0;x<c.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke();}for(let y=0;y<c.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke();}
+    pairs.forEach(([i,j])=>{const a=nodes[i],b=nodes[j],p=n===16?7:10;rr(a.x-p,a.y-p,a.sz+p*2,(b.y+b.sz)-a.y+p*2,16);ctx.fillStyle='rgba(255,255,255,.025)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.font=`800 ${n===16?10:12}px sans-serif`;ctx.textAlign='center';ctx.fillText('VS',a.x+a.sz/2,(a.y+a.sz+b.y)/2+4);});
     nodes.forEach((d,i)=>{if(d.p1!==-1){const f=i===nodes.length-1;ln(nodes[d.p1],d,imgs[i]&&imgs[i]===imgs[d.p1],f);ln(nodes[d.p2],d,imgs[i]&&imgs[i]===imgs[d.p2],f);}});
-    nodes.forEach((d,i)=>{
-      const pr=nodes.find(p=>p.p1===i||p.p2===i),ls=pr&&imgs[nodes.indexOf(pr)]&&imgs[nodes.indexOf(pr)]!==imgs[i],ch=i===nodes.length-1,h=d.sz/2,r=d.sz*.14;
-      if(ch&&imgs[i]){const s=d.sz/160;ctx.save();ctx.translate(d.x+h,d.y-16*s);ctx.scale(s,s);ctx.fillStyle='#fbbf24';ctx.shadowColor='#fbbf24';ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(-24,10);ctx.lineTo(-28,-12);ctx.lineTo(-12,0);ctx.lineTo(0,-18);ctx.lineTo(12,0);ctx.lineTo(28,-12);ctx.lineTo(24,10);ctx.fill();ctx.restore();}
-      ctx.save();rr(d.x,d.y,d.sz,d.sz,r);ctx.fillStyle='#121622';ctx.fill();ctx.clip();
-      if(imgs[i]){if(ls)ctx.filter='grayscale(100%) brightness(40%)';ctx.drawImage(imgs[i],d.x,d.y,d.sz,d.sz);}
-      else if(d.r0){ctx.fillStyle='rgba(255,255,255,.25)';ctx.font=`300 ${Math.round(d.sz*.25)}px sans-serif`;ctx.textAlign='center';ctx.fillText('+',d.x+h,d.y+h+d.sz*.08);}
-      ctx.restore();rr(d.x,d.y,d.sz,d.sz,r);
-      ctx.strokeStyle=(ch&&imgs[i])?'#fbbf24':(ls?'rgba(255,255,255,.08)':(imgs[i]?col:'rgba(255,255,255,.14)'));
-      ctx.lineWidth=(ch&&imgs[i])?3.5:(imgs[i]&&!ls?2.5:1.5);ctx.stroke();
-    });
+    nodes.forEach((d,i)=>{const pr=nodes.find(p=>p.p1===i||p.p2===i),ls=pr&&imgs[nodes.indexOf(pr)]&&imgs[nodes.indexOf(pr)]!==imgs[i],ch=i===nodes.length-1,h=d.sz/2,r=d.sz*.14;if(ch&&imgs[i]){const s=d.sz/160;ctx.save();ctx.translate(d.x+h,d.y-16*s);ctx.scale(s,s);ctx.fillStyle='#fbbf24';ctx.shadowColor='#fbbf24';ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(-24,10);ctx.lineTo(-28,-12);ctx.lineTo(-12,0);ctx.lineTo(0,-18);ctx.lineTo(12,0);ctx.lineTo(28,-12);ctx.lineTo(24,10);ctx.fill();ctx.restore();}ctx.save();rr(d.x,d.y,d.sz,d.sz,r);ctx.fillStyle='#121622';ctx.fill();ctx.clip();if(imgs[i]){if(ls)ctx.filter='grayscale(100%) brightness(40%)';ctx.drawImage(imgs[i],d.x,d.y,d.sz,d.sz);}else if(d.r0){ctx.fillStyle='rgba(255,255,255,.25)';ctx.font=`300 ${Math.round(d.sz*.25)}px sans-serif`;ctx.textAlign='center';ctx.fillText('+',d.x+h,d.y+h+d.sz*.08);}ctx.restore();rr(d.x,d.y,d.sz,d.sz,r);ctx.strokeStyle=(ch&&imgs[i])?'#fbbf24':(ls?'rgba(255,255,255,.08)':(imgs[i]?col:'rgba(255,255,255,.14)'));ctx.lineWidth=(ch&&imgs[i])?3.5:(imgs[i]&&!ls?2.5:1.5);ctx.stroke();});
   }
   const hit=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*(c.width/r.width),y=(e.clientY-r.top)*(c.height/r.height);return nodes.findIndex(d=>x>=d.x&&x<=d.x+d.sz&&y>=d.y&&y<=d.y+d.sz);};
-  c.onclick=e=>{
-    const i=hit(e);if(i<0)return;if(nodes[i].r0&&!imgs[i]){cur=i;sf.click();return;}if(!imgs[i])return;
-    const nx=nodes.findIndex(d=>d.p1===i||d.p2===i);
-    if(nx!==-1){const ow=imgs[nx];imgs[nx]=imgs[i];if(ow&&ow!==imgs[i])for(let k=nx+1;k<imgs.length;k++)if(imgs[k]===ow)imgs[k]=null;draw();saveState();}
-  };
+  c.onclick=e=>{const i=hit(e);if(i<0)return;if(nodes[i].r0&&!imgs[i]){cur=i;sf.click();return;}if(!imgs[i])return;const nx=nodes.findIndex(d=>d.p1===i||d.p2===i);if(nx!==-1){const ow=imgs[nx];imgs[nx]=imgs[i];if(ow&&ow!==imgs[i])for(let k=nx+1;k<imgs.length;k++)if(imgs[k]===ow)imgs[k]=null;draw();saveState();}};
   c.oncontextmenu=e=>{e.preventDefault();const i=hit(e);if(i>=0&&nodes[i].r0){cur=i;sf.click();}};
   sf.onchange=e=>{if(e.target.files[0]){const m=new Image();m.onload=()=>{const old=imgs[cur];imgs[cur]=m;if(old)for(let k=n;k<imgs.length;k++)if(imgs[k]===old)imgs[k]=m;draw();saveState();};m.src=URL.createObjectURL(e.target.files[0]);}e.target.value='';};
   function rst(){for(let i=n;i<imgs.length;i++)imgs[i]=null;draw();saveState();}
   function dl(){const a=document.createElement('a');a.download=`bracket-${n}.png`;a.href=c.toDataURL();a.click();}
-  (async()=>{if(!(await loadState()))init(0);})();
+  loadState(ok=>{if(!ok)init(0);});
 </script>
 </body>
 </html>
