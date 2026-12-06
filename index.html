@@ -53,15 +53,15 @@
           <div class="ht">На ПК (Мышка)</div>
           <p>• <b>Загрузить фото:</b> нажми на пустой слот <b>+</b> или через <b>VS Рандом</b>.</p>
           <p>• <b>Продвинуть в финал:</b> клик <b>ЛКМ</b> по картинке победителя.</p>
-          <p>• <b>Заменить фото в слоте:</b> клик <b>ПКМ</b> (правой кнопкой) по карточке.</p>
-          <p>• <b>Автосохранение:</b> прогресс сам сохраняется в память браузера.</p>
+          <p>• <b>Вернуть назад (отмена):</b> клик <b>ПКМ</b> по карточке в полуфинале/финале.</p>
+          <p>• <b>Заменить стартовое фото:</b> клик <b>ПКМ</b> по первой карточке с краю.</p>
         </div>
         <div class="hc">
           <div class="ht">На телефоне</div>
           <p>• <b>Двигать таблицу:</b> свайпай саму сетку пальцем влево и вправо.</p>
-          <p>• <b>Загрузить фото:</b> тапни по пустому слоту <b>+</b> или через <b>VS Рандом</b>.</p>
           <p>• <b>Продвинуть победителя:</b> просто нажми пальцем на картинку команды.</p>
-          <p>• <b>Заменить фото в слоте:</b> зажми палец на картинке на 1 секунду.</p>
+          <p>• <b>Вернуть назад (отмена):</b> зажми палец на карточке в полуфинале/финале.</p>
+          <p>• <b>Заменить стартовое фото:</b> зажми палец на первой карточке с краю.</p>
         </div>
       </div>
     </div>
@@ -150,7 +150,7 @@
   }
   const hit=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*(c.width/r.width),y=(e.clientY-r.top)*(c.height/r.height);return nodes.findIndex(d=>x>=d.x&&x<=d.x+d.sz&&y>=d.y&&y<=d.y+d.sz);};
   c.onclick=e=>{const i=hit(e);if(i<0)return;if(nodes[i].r0&&!imgs[i]){cur=i;sf.click();return;}if(!imgs[i])return;const nx=nodes.findIndex(d=>d.p1===i||d.p2===i);if(nx!==-1){const ow=imgs[nx];imgs[nx]=imgs[i];if(ow&&ow!==imgs[i])for(let k=nx+1;k<imgs.length;k++)if(imgs[k]===ow)imgs[k]=null;draw();saveState();}};
-  c.oncontextmenu=e=>{e.preventDefault();const i=hit(e);if(i>=0&&nodes[i].r0){cur=i;sf.click();}};
+  c.oncontextmenu=e=>{e.preventDefault();const i=hit(e);if(i<0)return;if(nodes[i].r0){cur=i;sf.click();}else if(imgs[i]){const old=imgs[i];for(let k=i;k<imgs.length;k++)if(imgs[k]===old)imgs[k]=null;draw();saveState();}};
   sf.onchange=e=>{if(e.target.files[0]){const m=new Image();m.onload=()=>{const old=imgs[cur];imgs[cur]=m;if(old)for(let k=n;k<imgs.length;k++)if(imgs[k]===old)imgs[k]=m;draw();saveState();};m.src=URL.createObjectURL(e.target.files[0]);}e.target.value='';};
   function rst(){for(let i=n;i<imgs.length;i++)imgs[i]=null;draw();saveState();}
   function dl(){const a=document.createElement('a');a.download=`bracket-${n}.png`;a.href=c.toDataURL();a.click();}
