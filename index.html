@@ -51,9 +51,8 @@
     <span class="st" id="svMsg">✓ Сохранено</span>
   </div>
   <div class="cw"><canvas id="c"></canvas></div>
-
   <div class="m" id="sm" onclick="if(event.target===this)sm.classList.remove('on')">
-    <div class="bx" style="max-width:480px">
+    <div class="bx" style="max-width:500px">
       <div class="hd"><span>Стиль сетки</span><button style="padding:8px 14px;font-size:16px;flex:0" onclick="sm.classList.remove('on')">✕</button></div>
       <div class="sr">
         <div class="sg">
@@ -70,10 +69,11 @@
           <div><span class="sl">Карточки</span><select id="shSt" style="width:100%" onchange="draw();saveState()"><option value="sq">Квадраты</option><option value="rd">Круги</option></select></div>
         </div>
         <div class="sg">
-          <span class="sl">Свой фон (картинка на задник)</span>
-          <div style="display:flex;gap:8px">
-            <button class="p" style="flex:1" onclick="bgf.click()">Выбрать картинку</button>
-            <button onclick="bgImg=null;draw();saveState()">Убрать фон</button>
+          <span class="sl">Свой фон (файл или Ctrl + V)</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="p" style="flex:1" onclick="bgf.click()">Выбрать файл</button>
+            <button class="g" style="flex:1" onclick="pasteBgBtn()">Из буфера</button>
+            <button onclick="bgImg=null;draw();saveState()">Убрать</button>
           </div>
         </div>
       </div>
@@ -88,7 +88,7 @@
           <p>• <b>Загрузить фото:</b> нажми на пустой слот <b>+</b> или через <b>VS Рандом</b>.</p>
           <p>• <b>Продвинуть в финал:</b> клик <b>ЛКМ</b> по картинке победителя.</p>
           <p>• <b>Вернуть назад (отмена):</b> клик <b>ПКМ</b> по карточке в полуфинале/финале.</p>
-          <p>• <b>Заменить стартовое фото:</b> клик <b>ПКМ</b> по первой карточке с краю.</p>
+          <p>• <b>Фон из буфера:</b> скопируй картинку и нажми <b>Ctrl + V</b> прямо на сайте.</p>
         </div>
         <div class="hc">
           <div class="ht">На телефоне</div>
@@ -137,9 +137,11 @@
   };
   const all=Object.entries(db).flatMap(([r,list])=>list.map(n=>({n,r})));
   let col='#818cf8',n=4,imgs=[],nodes=[],pairs=[],cur=0,dImgs=[],svT=null,bgImg=null;
-
+  function setBgBlob(blob){if(!blob)return;const m=new Image();m.onload=()=>{bgImg=m;draw();saveState();};m.src=URL.createObjectURL(blob);}
+  window.addEventListener('paste',e=>{const items=e.clipboardData?.items||[];for(const it of items){if(it.type.startsWith('image/')){setBgBlob(it.getAsFile());break;}}});
+  async function pasteBgBtn(){try{const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t){setBgBlob(await it.getType(t));return;}}}catch(e){alert('Нажми Ctrl + V на клавиатуре или разреши доступ к буферу');}}
   function setCol(cHex,btn){col=cHex;document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('act',b===btn));draw();saveState();}
-  bgf.onchange=e=>{if(e.target.files[0]){const m=new Image();m.onload=()=>{bgImg=m;draw();saveState();};m.src=URL.createObjectURL(e.target.files[0]);}e.target.value='';};
+  bgf.onchange=e=>{if(e.target.files[0])setBgBlob(e.target.files[0]);e.target.value='';};
   function pingSave(){svMsg.classList.add('show');clearTimeout(svT);svT=setTimeout(()=>svMsg.classList.remove('show'),1400);}
   function packImg(im,w,h){const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);return cv.toDataURL('image/jpeg',0.82);}
   function saveState(){
@@ -170,7 +172,7 @@
   function spinD(){const cnt=+dSz.value,arr=dImgs.slice(0,cnt);if(arr.length<2)return;let t=0;const iv=setInterval(()=>{for(let i=arr.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[arr[i],arr[j]]=[arr[j],arr[i]];}dImgs=arr;renderD(1);if(++t>=12){clearInterval(iv);renderD(0);}},80);}
   function toBracket(){szSel.value=dSz.value;n=+szSel.value;imgs=Array(2*n-1).fill(null);dImgs.slice(0,n).forEach((m,i)=>imgs[i]=m);build();draw();saveState();dm.classList.remove('on');}
   function init(k){n=+szSel.value;const o=k?imgs.slice(0,n):[];imgs=Array(2*n-1).fill(null);o.forEach((m,i)=>{if(i<n)imgs[i]=m;});build();draw();if(k)saveState();else clearDB();}
-  function build(){
+   function build(){
     nodes=[];pairs=[];const rt=1.95;
     if(n===4){const sz=180,ig=22,og=66,py=45;c.height=py*2+sz*4+ig*2+og;c.width=Math.round(c.height*rt);const px=Math.round(c.width*.08),gx=(c.width-px*2-sz)/2,ys=[py,py+sz+ig,py+sz*2+ig+og,py+sz*3+ig*2+og];ys.forEach(y=>nodes.push({x:px,y,sz,r0:1,p1:-1,p2:-1}));nodes.push({x:px+gx,y:(ys[0]+ys[1])/2,sz,r0:0,p1:0,p2:1},{x:px+gx,y:(ys[2]+ys[3])/2,sz,r0:0,p1:2,p2:3});const cs=205;nodes.push({x:c.width-px-cs,y:(nodes[4].y+nodes[5].y)/2-(cs-sz)/2,sz:cs,r0:0,p1:4,p2:5});pairs.push([0,1],[2,3]);return;}
     const hn=n/2,rd=Math.log2(n),sz=n===8?136:92,ig=n===8?18:11,og=n===8?54:36,py=n===8?45:36,ys=[];
@@ -200,7 +202,7 @@
     const isRd=shSt.value==='rd';
     pairs.forEach(([i,j])=>{const a=nodes[i],b=nodes[j],p=n===16?7:10;rr(a.x-p,a.y-p,a.sz+p*2,(b.y+b.sz)-a.y+p*2,isRd?a.sz/2+p:16);ctx.fillStyle='rgba(255,255,255,.03)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.45)';ctx.font=`800 ${n===16?10:12}px sans-serif`;ctx.textAlign='center';ctx.fillText('VS',a.x+a.sz/2,(a.y+a.sz+b.y)/2+4);});
     nodes.forEach((d,i)=>{if(d.p1!==-1){const f=i===nodes.length-1;ln(nodes[d.p1],d,imgs[i]&&imgs[i]===imgs[d.p1],f);ln(nodes[d.p2],d,imgs[i]&&imgs[i]===imgs[d.p2],f);}});
-    nodes.forEach((d,i)=>{const pr=nodes.find(p=>p.p1===i||p.p2===i),ls=pr&&imgs[nodes.indexOf(pr)]&&imgs[nodes.indexOf(pr)]!==imgs[i],ch=i===nodes.length-1,h=d.sz/2,r=isRd?h:d.sz*.14;if(ch&&imgs[i]){const s=d.sz/160;ctx.save();ctx.translate(d.x+h,d.y-16*s);ctx.scale(s,s);ctx.fillStyle='#fbbf24';ctx.shadowColor='#fbbf24';ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(-24,10);ctx.lineTo(-28,-12);ctx.lineTo(-12,0);ctx.lineTo(0,-18);ctx.lineTo(12,0);ctx.lineTo(28,-12);ctx.lineTo(24,10);ctx.fill();ctx.restore();}ctx.save();rr(d.x,d.y,d.sz,d.sz,r);ctx.fillStyle='#121622';ctx.fill();ctx.clip();if(imgs[i]){ctx.drawImage(imgs[i],d.x,d.y,d.sz,d.sz);if(ls){ctx.fillStyle='rgba(9,11,16,.68)';ctx.fillRect(d.x,d.y,d.sz,d.sz);}}else if(d.r0){ctx.fillStyle='rgba(255,255,255,.25)';ctx.font=`300 ${Math.round(d.sz*.25)}px sans-serif`;ctx.textAlign='center';ctx.fillText('+',d.x+h,d.y+h+d.sz*.08);}ctx.restore();rr(d.x,d.y,d.sz,d.sz,r);ctx.strokeStyle=(ch&&imgs[i])?'#fbbf24':(ls?'rgba(255,255,255,.08)':(imgs[i]?col:'rgba(255,255,255,.16)'));ctx.lineWidth=(ch&&imgs[i])?3.5:(imgs[i]&&!ls?2.5:1.5);ctx.stroke();});
+    nodes.forEach((d,i)=>{const pr=nodes.find(p=>p.p1===i||p.p2===i),ls=pr&&imgs[nodes.indexOf(pr)]&&imgs[nodes.indexOf(pr)]!==imgs[i],ch=i===nodes.length-1,h=d.sz/2,r=isRd?h:d.sz*.14;if(ch&&imgs[i]){const s=d.sz/160;ctx.save();ctx.translate(d.x+h,d.y-16*s);ctx.scale(s,s);ctx.fillStyle='#fbbf24';ctx.shadowColor='#fbbf24';ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(-24,10);ctx.lineTo(-28,-12);ctx.lineTo(-12,0);ctx.lineTo(0,-18);ctx.lineTo(12,0);ctx.lineTo(28,-12);ctx.lineTo(24,10);ctx.fill();ctx.restore();}ctx.save();rr(d.x,d.y,d.sz,d.sz,r);ctx.fillStyle='#121622';ctx.fill();ctx.clip();if(imgs[i]){ctx.drawImage(imgs[i],d.x,d.y,d.sz,d.sz);if(ls){ctx.fillStyle='rgba(9,11,16,.68)';ctx.fillRect(d.x,d.y,d.sz,d.sz);}}else if(d.r0){ctx.fillStyle='rgba(255,255,255,.25)';ctx.font=`300 ${Math.round(d.sz*.25)}px sans-serif`;ctx.textAlign='center';ctx.fillText('+',d.x+h,d.y+h+d.sz*.08);}ctx.restore();rr(d.x,d.y,d.sz,d.sz,r);ctx.strokeStyle=(ch&&imgs[i])?'#fbbf24':(ls?'rgba(255,255,255,.08)':(imgs[i]?col:'rgba(255,255,255,.14)'));ctx.lineWidth=(ch&&imgs[i])?3.5:(imgs[i]&&!ls?2.5:1.5);ctx.stroke();});
   }
   const hit=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*(c.width/r.width),y=(e.clientY-r.top)*(c.height/r.height);return nodes.findIndex(d=>x>=d.x&&x<=d.x+d.sz&&y>=d.y&&y<=d.y+d.sz);};
   c.onclick=e=>{const i=hit(e);if(i<0)return;if(nodes[i].r0&&!imgs[i]){cur=i;sf.click();return;}if(!imgs[i])return;const nx=nodes.findIndex(d=>d.p1===i||d.p2===i);if(nx!==-1){const ow=imgs[nx];imgs[nx]=imgs[i];if(ow&&ow!==imgs[i])for(let k=nx+1;k<imgs.length;k++)if(imgs[k]===ow)imgs[k]=null;draw();saveState();}};
